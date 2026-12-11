@@ -1,15 +1,11 @@
-/**
- * Script de Verificación: Ciclos vs. Métodos de Arreglo
- * Ejecuta este archivo con: node src/verificar.js
- */
 const { ventas } = require("./datos");
 const {
-  valorVenta,
   totalVendido,
-  totalUnidades,
-  ventasDeCiudad,
-  ventasValidas,
-  resumenVentas,
+  totalVendidoM,
+  unidadesVendidas,
+  unidadesVendidasM,
+  ventasPorCiudad,
+  ventasPorCiudadM,
   totalPorCiudad,
   unidadesPorProducto,
   topProductosPorValor,
@@ -21,25 +17,10 @@ function verificarPar(nombre, valorCiclo, valorMetodo) {
 }
 
 console.log("=== VERIFICACIÓN CICLO VS MÉTODOS ===");
-const totalPorMetodos = resumenVentas(ventas).reduce((acc, v) => acc + v.total, 0);
-const unidadesPorMetodos = ventasValidas(ventas).reduce((acc, v) => acc + v.cantidad, 0);
-
-const medellinPorCiclo = ventasDeCiudad(ventas, "Medellín").reduce(
-  (acc, v) => acc + valorVenta(v),
-  0
-);
-const medellinPorMetodos = totalPorCiudad(ventas)["medellín"] || 0;
-
-const bogotaPorCiclo = ventasDeCiudad(ventas, "Bogotá").reduce(
-  (acc, v) => acc + valorVenta(v),
-  0
-);
-const bogotaPorMetodos = totalPorCiudad(ventas)["bogotá"] || 0;
-
-verificarPar("Total Vendido", totalVendido(ventas), totalPorMetodos);
-verificarPar("Unidades Vendidas", totalUnidades(ventas), unidadesPorMetodos);
-verificarPar("Ventas Medellín", medellinPorCiclo, medellinPorMetodos);
-verificarPar("Ventas Bogotá", bogotaPorCiclo, bogotaPorMetodos);
+verificarPar("Total Vendido", totalVendido(ventas), totalVendidoM(ventas));
+verificarPar("Unidades Vendidas", unidadesVendidas(ventas), unidadesVendidasM(ventas));
+verificarPar("Ventas Medellín", ventasPorCiudad(ventas, "Medellín"), ventasPorCiudadM(ventas, "Medellín"));
+verificarPar("Ventas Bogotá", ventasPorCiudad(ventas, "Bogotá"), ventasPorCiudadM(ventas, "Bogotá"));
 
 console.log("\n=== AGRUPACIONES Y RANKING ===");
 console.log("Total por ciudad:", totalPorCiudad(ventas));
