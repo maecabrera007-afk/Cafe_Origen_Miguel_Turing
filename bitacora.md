@@ -86,3 +86,22 @@
 - **Prueba realizada**: Se ejecutó `console.log(promedioPorVenta([]))` y se integró en `src/reporte.js` una consulta explícita a una fecha sin ventas (`"2099-12-31"`).
 - **Causa**: Falta de guarda o validación de caso borde antes de realizar la división entre el total acumulado y el contador de ventas válidas.
 - **Corrección**: Se incorporó una condición de salida temprana antes de dividir (`if (ventasValidas === 0) return 0;`), garantizando que ante un arreglo vacío o un día sin ventas el motor retorne `0` de forma segura y limpia.
+
+
+## 6. Análisis de Complejidad y Rendimiento (Minirreto 5)
+
+### Predicción previa a la medición
+Si el tamaño de entrada `n` se multiplica por 10:
+- **`primeraVenta(ventas)`**: El número de operaciones se mantendrá constante (multiplicador $\times 1$), porque accede directamente a la posición `0` sin recorrer el arreglo.
+- **`totalVendido(ventas)`**: Las operaciones se multiplicarán aproximadamente por $\times 10$, ya que recorre cada elemento una sola vez (`1 visita + 1 comparación = 2 operaciones por elemento`).
+- **`ventaMayor(ventas)`**: Las operaciones se multiplicarán aproximadamente por $\times 10$, realizando alrededor de `3 operaciones` por elemento válido (`1 visita + 2 comparaciones`).
+- **`totalPorCiudad(ventas)`**: Las operaciones se multiplicarán aproximadamente por $\times 10$, realizando alrededor de `3 operaciones` por elemento (`1 visita + 1 comparación` en `.filter()`, más `1 visita` en `.reduce()`).
+
+### Resultados obtenidos y Clasificación Big O
+*(Pega aquí la tabla que te arroje `node src/medir.js`)*
+
+- **`primeraVenta` $\rightarrow O(1)$ (Constante):** Sin importar si `n` es `100` o `100.000`, el contador marca siempre `1` operación porque no existen ciclos ni dependencia del tamaño del arreglo.
+- **`totalVendido` $\rightarrow O(n)$ (Lineal):** Al multiplicar `n` por 10 (de `100` a `1.000`, etc.), las operaciones pasan de `200` $\rightarrow$ `2.000` $\rightarrow$ `20.000` $\rightarrow$ `200.000` ($\times 10$ exacto). Usa un único ciclo `for...of`.
+- **`ventaMayor` $\rightarrow O(n)$ (Lineal):** Aunque hace más trabajo constante por vuelta que `totalVendido` (`~3n` operaciones en lugar de `2n`), al multiplicar `n` por 10 sus operaciones también crecen en factor $\times 10$ (`~300` $\rightarrow$ `~3.000` $\rightarrow$ `~30.000` $\rightarrow$ `~300.000`), porque sigue teniendo un solo ciclo sin anidamiento.
+- **`totalPorCiudad` $\rightarrow O(n)$ (Lineal):** Aunque encadena dos métodos (`.filter()` seguido de `.reduce()`), estos se ejecutan de forma **secuencial** ($n + n = 2n$ recorridos), no anidada. Por ello su crecimiento al multiplicar `n` por 10 sigue siendo lineal ($\times 10$).
+- **¿Por qué ninguna es $O(n^2)$?:** Porque ninguna función contiene un ciclo dentro de otro ciclo que recorra `ventas` por cada elemento.

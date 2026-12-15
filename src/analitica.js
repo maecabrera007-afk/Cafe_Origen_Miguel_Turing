@@ -141,4 +141,61 @@ module.exports = {
   unidadesPorProducto,
   topProductosPorValor,
   ventasDelDia,
+  primeraVentaInst,
+  totalVendidoInst,
+  ventaMayorInst,
+  totalPorCiudadInst,
 };
+
+
+// ============================================================================
+// MINIRRETO 5: Funciones instrumentadas para medición de complejidad
+// ============================================================================
+
+function primeraVentaInst(ventas, contador) {
+  if (ventas.length === 0) return null;
+  contador.visitas++;
+  return ventas[0];
+}
+
+function totalVendidoInst(ventas, contador) {
+  let total = 0;
+  for (const venta of ventas) {
+    contador.visitas++;
+    contador.comparaciones++;
+    if (venta.cantidad > 0) {
+      total += venta.cantidad * venta.precio;
+    }
+  }
+  return total;
+}
+
+function ventaMayorInst(ventas, contador) {
+  let mayor = null;
+  for (const venta of ventas) {
+    contador.visitas++;
+    contador.comparaciones++;
+    if (venta.cantidad > 0) {
+      contador.comparaciones++;
+      if (mayor === null || valorVenta(venta) > valorVenta(mayor)) {
+        mayor = venta;
+      }
+    }
+  }
+  return mayor;
+}
+
+function totalPorCiudadInst(ventas, contador) {
+  return ventas
+    .filter((venta) => {
+      contador.visitas++;
+      contador.comparaciones++;
+      return venta.cantidad > 0;
+    })
+    .reduce((diccionario, venta) => {
+      contador.visitas++;
+      const ciudadNorm = venta.ciudad.trim().toLowerCase();
+      diccionario[ciudadNorm] = (diccionario[ciudadNorm] || 0) + valorVenta(venta);
+      return diccionario;
+    }, {});
+}
