@@ -286,7 +286,134 @@ function clientesRecurrentesMap(ventas) {
 
   return recurrentes;
 }
+// ============================================================================
+// MINIRRETO 10 : Complementos (Two-Sum) y Frecuencias con Map
+// ============================================================================
 
+/**
+ * 1A. Fuerza bruta para encontrar dos productos distintos que sumen `valor`.
+ * Complejidad Temporal: O(m^2) | Complejidad Espacial: O(1)
+ */
+function comboRegaloFuerzaBruta(catalogo, valor) {
+  if (!Array.isArray(catalogo) || catalogo.length < 2) return null;
+
+  for (let i = 0; i < catalogo.length; i++) {
+    for (let j = i + 1; j < catalogo.length; j++) {
+      if (catalogo[i].precio + catalogo[j].precio === valor) {
+        return [catalogo[i], catalogo[j]];
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
+ * 1B. Versión optimizada en una sola pasada usando un Map de precios vistos.
+ * Complejidad Temporal: O(m) | Complejidad Espacial: O(m) (m = tamaño del catálogo)
+ */
+function comboRegalo(catalogo, valor) {
+  if (!Array.isArray(catalogo) || catalogo.length < 2) return null;
+
+  const vistos = new Map(); // precio -> objeto producto
+
+  for (const item of catalogo) {
+    const complemento = valor - item.precio;
+
+    if (vistos.has(complemento)) {
+      return [vistos.get(complemento), item];
+    }
+
+    // Guarda el precio actual si aún no existe (garantiza dos productos distintos)
+    if (!vistos.has(item.precio)) {
+      vistos.set(item.precio, item);
+    }
+  }
+
+  return null;
+}
+
+/**
+ * 2. Identifica el producto más frecuente (por número de apariciones) en cada ciudad.
+ * Regla de desempate: conserva el primer producto que alcanzó la frecuencia máxima
+ * (comparación estricta `>`), evitando sobrescribir por empates posteriores.
+ * Complejidad Temporal: O(n) | Complejidad Espacial: O(C * P) -> O(1) con catálogo fijo
+ */
+function productoEstrellaPorCiudad(ventas) {
+  if (!Array.isArray(ventas) || ventas.length === 0) return {};
+
+  // Map<ciudadNormalizada, Map<producto, apariciones>>
+  const frecuenciasPorCiudad = new Map();
+
+  for (const venta of ventas) {
+    if (venta.cantidad > 0 && venta.ciudad && venta.producto) {
+      const ciudadNorm = venta.ciudad.trim().toLowerCase();
+
+      if (!frecuenciasPorCiudad.has(ciudadNorm)) {
+        frecuenciasPorCiudad.set(ciudadNorm, new Map());
+      }
+
+      const conteoProductos = frecuenciasPorCiudad.get(ciudadNorm);
+      const actual = conteoProductos.get(venta.producto) || 0;
+      conteoProductos.set(venta.producto, actual + 1);
+    }
+  }
+
+  const estrellaPorCiudad = {};
+
+  for (const [ciudad, mapaProductos] of frecuenciasPorCiudad.entries()) {
+    let productoEstrella = null;
+    let maxApariciones = 0;
+
+    for (const [producto, apariciones] of mapaProductos.entries()) {
+      // Uso estricto `>`: en caso de empate gana el primero que apareció en el historial
+      if (apariciones > maxApariciones) {
+        maxApariciones = apariciones;
+        productoEstrella = producto;
+      }
+    }
+
+    estrellaPorCiudad[ciudad] = {
+      producto: productoEstrella,
+      apariciones: maxApariciones,
+    };
+  }
+
+  return estrellaPorCiudad;
+}
+
+/**
+ * 3. Retorna el primer cliente (en orden cronológico de `ventas`) que aparece
+ * exactamente una vez en todo el historial válido.
+ * Usa dos recorridos secuenciales y un Map.
+ * Complejidad Temporal: O(2n) -> O(n) | Complejidad Espacial: O(k) (k = clientes únicos)
+ */
+function primerClienteUnico(ventas) {
+  if (!Array.isArray(ventas) || ventas.length === 0) return null;
+
+  const conteoClientes = new Map();
+
+  // Primer recorrido: contar apariciones de cada cliente
+  for (const venta of ventas) {
+    if (venta.cantidad > 0 && venta.cliente) {
+      const actual = conteoClientes.get(venta.cliente) || 0;
+      conteoClientes.set(venta.cliente, actual + 1);
+    }
+  }
+
+  // Segundo recorrido: devolver el primero con frecuencia === 1 en el orden original
+  for (const venta of ventas) {
+    if (
+      venta.cantidad > 0 &&
+      venta.cliente &&
+      conteoClientes.get(venta.cliente) === 1
+    ) {
+      return venta.cliente;
+    }
+  }
+
+  return null;
+}
 module.exports = {
   valorVenta,
   totalVendido,

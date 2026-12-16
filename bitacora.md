@@ -494,3 +494,44 @@ Se elige dejar **`totalCiudadUnaPasada`** como implementación principal en el m
 ### Análisis del Intercambio Tiempo vs. Memoria (*Space-Time Trade-off*)
 - **Ganancia en tiempo:** Pasamos de crecimiento cuadrático $O(n^2)$ a crecimiento lineal **$O(n)$**. Al multiplicar $n$ por 10 (de `10.000` a `100.000`), el tiempo de `Set` y `Map` también crece solo ~10 veces (manteniéndose por debajo de `20 ms`, muy lejos del límite de `1.000 ms`).
 - **Costo en memoria ($O(k)$):** Mientras la versión original solo guardaba el arreglo de salida, las versiones optimizadas reservan memoria auxiliar para el `Set` (`vistos`) o el `Map` (`conteo`), cuyo tamaño crece de forma proporcional al número de **clientes únicos $k$** ($O(k)$, donde en el peor caso en que ningún cliente repite compra $k = n$, es decir **$O(n)$**). Este costo adicional en RAM es mínimo y completamente justificable frente a reducir el tiempo de ejecución en más de un 99%.
+
+---
+
+## 11. Campaña de Fin de Año: Complementos y Frecuencias con `Map` (Día 3 - Minirreto 10)
+
+### 1. Búsqueda de Combos (`comboRegalo`) — Fuerza Bruta vs. `Map`
+- **Fuerza Bruta (`comboRegaloFuerzaBruta`):** Compara todos los pares posibles $(i, j)$ con dos ciclos anidados. Tiene complejidad temporal **$O(m^2)$** y espacial **$O(1)$** (donde $m$ es la cantidad de productos del catálogo).
+- **Optimizada (`comboRegalo` con `Map`):** Recorre el catálogo una sola vez guardando en un `Map` (`precio => producto`) los artículos ya vistos. En cada paso calcula `complemento = valor - item.precio` y consulta `vistos.has(complemento)` en tiempo $O(1)$.
+- **Resultados de prueba:**
+  - Para `$87.000`: encuentra **`Origen Huila 500 g` ($42.000) + `Origen Sierra 500 g` ($45.000)**.
+  - Para `$61.000`: encuentra **`Origen Nariño 250 g` ($26.000) + `Taza de cerámica` ($35.000)**.
+  - Para `$50.000` (sin combinación posible) o catálogo vacío `[]`: retorna **`null`**.
+
+#### Traza de ejecución de `comboRegalo(catalogo, 87000)` (Una sola pasada)
+| Paso | Producto evaluado | Precio | Complemento (`87.000 - precio`) | ¿Está en `vistos`? | Estado del `Map` (`vistos`) tras el paso |
+| :---: | :--- | :---: | :---: | :---: | :--- |
+| 1 | `Origen Nariño 250 g` | 26.000 | 61.000 | No | `{ 26000 => Nariño 250g }` |
+| 2 | `Origen Huila 500 g` | 42.000 | 45.000 | No | `{ 26000 => Nariño 250g, 42000 => Huila 500g }` |
+| 3 | `Origen Sierra 500 g` | 45.000 | **42.000** | **Sí** | **Retorna `[Origen Huila 500 g, Origen Sierra 500 g]`** (detiene el ciclo) |
+
+---
+
+### 2. Producto Estrella por Ciudad (`productoEstrellaPorCiudad`)
+- **Enfoque:** Usa un `Map` externo indexado por ciudad normalizada (`.trim().toLowerCase()`) cuyos valores son un `Map` interno que cuenta cuántas veces aparece cada producto en esa ciudad.
+- **Regla de desempate:** Al buscar el máximo por ciudad se utiliza comparación estricta (`apariciones > maxApariciones`), por lo que en caso de empate gana el **primer producto que alcanzó dicha frecuencia** en el historial de ventas. Si recibe `[]`, retorna `{}`.
+
+---
+
+### 3. Primer Cliente Único (`primerClienteUnico`)
+- **Enfoque:** Realiza **dos recorridos secuenciales** con un `Map`:
+  1. Primer ciclo `for...of`: cuenta el total de compras válidas de cada cliente en `conteoClientes`.
+  2. Segundo ciclo `for...of`: recorre nuevamente `ventas` en orden cronológico y retorna el primer cliente cuya frecuencia en el `Map` sea exactamente `1` (`C04` en los datos del Día 1). Si todos compraron más de una vez o el arreglo está vacío, devuelve `null`.
+
+---
+
+### 4. Clasificación de Complejidad de las Tres Funciones
+| Función | Complejidad Temporal | Complejidad Espacial | Justificación |
+| :--- | :---: | :---: | :--- |
+| `comboRegalo(catalogo, valor)` | **$O(m)$** *(lineal)* | **$O(m)$** | Recorre los $m$ productos del catálogo una sola vez con búsquedas e inserciones $O(1)$ en el `Map`. |
+| `productoEstrellaPorCiudad(ventas)` | **$O(n)$** *(lineal)* | **$O(C \cdot P)$** *(constante $O(1)$ en catálogo fijo)* | Recorre las $n$ ventas una vez para contar frecuencias y luego recorre únicamente las $C$ ciudades y $P$ productos del catálogo. |
+| `primerClienteUnico(ventas)` | **$O(n)$** *(lineal, $2n$)* | **$O(k)$** *($k =$ clientes únicos, peor caso $O(n)$)* | Ejecuta dos recorridos lineales secuenciales ($n + n = 2n \rightarrow O(n)$) apoyados en consultas $O(1)$ sobre el `Map`. |
