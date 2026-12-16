@@ -290,10 +290,7 @@ function clientesRecurrentesMap(ventas) {
 // MINIRRETO 10 : Complementos (Two-Sum) y Frecuencias con Map
 // ============================================================================
 
-/**
- * 1A. Fuerza bruta para encontrar dos productos distintos que sumen `valor`.
- * Complejidad Temporal: O(m^2) | Complejidad Espacial: O(1)
- */
+
 function comboRegaloFuerzaBruta(catalogo, valor) {
   if (!Array.isArray(catalogo) || catalogo.length < 2) return null;
 
@@ -308,14 +305,11 @@ function comboRegaloFuerzaBruta(catalogo, valor) {
   return null;
 }
 
-/**
- * 1B. Versión optimizada en una sola pasada usando un Map de precios vistos.
- * Complejidad Temporal: O(m) | Complejidad Espacial: O(m) (m = tamaño del catálogo)
- */
+
 function comboRegalo(catalogo, valor) {
   if (!Array.isArray(catalogo) || catalogo.length < 2) return null;
 
-  const vistos = new Map(); // precio -> objeto producto
+  const vistos = new Map(); 
 
   for (const item of catalogo) {
     const complemento = valor - item.precio;
@@ -324,7 +318,6 @@ function comboRegalo(catalogo, valor) {
       return [vistos.get(complemento), item];
     }
 
-    // Guarda el precio actual si aún no existe (garantiza dos productos distintos)
     if (!vistos.has(item.precio)) {
       vistos.set(item.precio, item);
     }
@@ -333,16 +326,10 @@ function comboRegalo(catalogo, valor) {
   return null;
 }
 
-/**
- * 2. Identifica el producto más frecuente (por número de apariciones) en cada ciudad.
- * Regla de desempate: conserva el primer producto que alcanzó la frecuencia máxima
- * (comparación estricta `>`), evitando sobrescribir por empates posteriores.
- * Complejidad Temporal: O(n) | Complejidad Espacial: O(C * P) -> O(1) con catálogo fijo
- */
+
 function productoEstrellaPorCiudad(ventas) {
   if (!Array.isArray(ventas) || ventas.length === 0) return {};
 
-  // Map<ciudadNormalizada, Map<producto, apariciones>>
   const frecuenciasPorCiudad = new Map();
 
   for (const venta of ventas) {
@@ -366,7 +353,6 @@ function productoEstrellaPorCiudad(ventas) {
     let maxApariciones = 0;
 
     for (const [producto, apariciones] of mapaProductos.entries()) {
-      // Uso estricto `>`: en caso de empate gana el primero que apareció en el historial
       if (apariciones > maxApariciones) {
         maxApariciones = apariciones;
         productoEstrella = producto;
@@ -382,18 +368,12 @@ function productoEstrellaPorCiudad(ventas) {
   return estrellaPorCiudad;
 }
 
-/**
- * 3. Retorna el primer cliente (en orden cronológico de `ventas`) que aparece
- * exactamente una vez en todo el historial válido.
- * Usa dos recorridos secuenciales y un Map.
- * Complejidad Temporal: O(2n) -> O(n) | Complejidad Espacial: O(k) (k = clientes únicos)
- */
+
 function primerClienteUnico(ventas) {
   if (!Array.isArray(ventas) || ventas.length === 0) return null;
 
   const conteoClientes = new Map();
 
-  // Primer recorrido: contar apariciones de cada cliente
   for (const venta of ventas) {
     if (venta.cantidad > 0 && venta.cliente) {
       const actual = conteoClientes.get(venta.cliente) || 0;
@@ -401,7 +381,6 @@ function primerClienteUnico(ventas) {
     }
   }
 
-  // Segundo recorrido: devolver el primero con frecuencia === 1 en el orden original
   for (const venta of ventas) {
     if (
       venta.cantidad > 0 &&
@@ -414,6 +393,99 @@ function primerClienteUnico(ventas) {
 
   return null;
 }
+
+
+// ============================================================================
+// MINIRRETO 11 : Ventana Deslizante y Dos Punteros
+// ============================================================================
+
+
+function mejorSemanaBruta(dias, k = 7) {
+  if (!Array.isArray(dias) || k <= 0 || dias.length < k) return null;
+
+  let maxTotal = -Infinity;
+  let diaInicio = 0;
+
+  for (let i = 0; i <= dias.length - k; i++) {
+    let sumaActual = 0;
+    for (let j = 0; j < k; j++) {
+      sumaActual += dias[i + j];
+    }
+
+    if (sumaActual > maxTotal) {
+      maxTotal = sumaActual;
+      diaInicio = i; 
+    }
+  }
+
+  return {
+    diaInicio: diaInicio + 1, 
+    indiceInicio: diaInicio,
+    total: maxTotal,
+  };
+}
+
+
+function mejorSemana(dias, k = 7) {
+  if (!Array.isArray(dias) || k <= 0 || dias.length < k) return null;
+
+  let sumaVentana = 0;
+  for (let i = 0; i < k; i++) {
+    sumaVentana += dias[i];
+  }
+
+  let maxTotal = sumaVentana;
+  let indiceInicio = 0;
+
+  for (let i = k; i < dias.length; i++) {
+    sumaVentana = sumaVentana + dias[i] - dias[i - k];
+
+    if (sumaVentana > maxTotal) {
+      maxTotal = sumaVentana;
+      indiceInicio = i - k + 1;
+    }
+  }
+
+  return {
+    diaInicio: indiceInicio + 1, 
+    indiceInicio,
+    total: maxTotal,
+  };
+}
+
+
+function parMasCercano(catalogo, presupuesto) {
+  if (!Array.isArray(catalogo) || catalogo.length < 2) return null;
+
+  const ordenados = [...catalogo].sort((a, b) => a.precio - b.precio);
+
+  let izquierda = 0;
+  let derecha = ordenados.length - 1;
+  let mejorSuma = -1;
+  let mejorPar = null;
+
+  while (izquierda < derecha) {
+    const sumaActual = ordenados[izquierda].precio + ordenados[derecha].precio;
+
+    if (sumaActual <= presupuesto) {
+      if (sumaActual > mejorSuma) {
+        mejorSuma = sumaActual;
+        mejorPar = {
+          productos: [ordenados[izquierda], ordenados[derecha]],
+          total: sumaActual,
+        };
+      }
+      izquierda++;
+    } else {
+      derecha--;
+    }
+  }
+
+  return mejorPar;
+}
+
+
+
 module.exports = {
   valorVenta,
   totalVendido,

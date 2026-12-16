@@ -535,3 +535,63 @@ Se elige dejar **`totalCiudadUnaPasada`** como implementación principal en el m
 | `comboRegalo(catalogo, valor)` | **$O(m)$** *(lineal)* | **$O(m)$** | Recorre los $m$ productos del catálogo una sola vez con búsquedas e inserciones $O(1)$ en el `Map`. |
 | `productoEstrellaPorCiudad(ventas)` | **$O(n)$** *(lineal)* | **$O(C \cdot P)$** *(constante $O(1)$ en catálogo fijo)* | Recorre las $n$ ventas una vez para contar frecuencias y luego recorre únicamente las $C$ ciudades y $P$ productos del catálogo. |
 | `primerClienteUnico(ventas)` | **$O(n)$** *(lineal, $2n$)* | **$O(k)$** *($k =$ clientes únicos, peor caso $O(n)$)* | Ejecuta dos recorridos lineales secuenciales ($n + n = 2n \rightarrow O(n)$) apoyados en consultas $O(1)$ sobre el `Map`. |
+
+
+
+---
+
+## 12. Ventana Deslizante y Dos Punteros (Día 3 - Minirreto 11)
+
+### 1. Mejor Semana de Septiembre (`mejorSemana` vs. `mejorSemanaBruta`)
+- **Resultado encontrado en septiembre ($k = 7$):**
+  - **Día de inicio:** **Día 22** (índice `21` en el arreglo: bloque de días 22 al 28 `[380, 360, 440, 500, 590, 650, 720]`).
+  - **Total máximo acumulado:** **$3.640** *(en miles de pesos, es decir, `$3.640.000 COP`)*.
+  - **Caso borde (`k > dias.length`):** Ambas funciones validan `dias.length < k` al inicio y devuelven `null`.
+
+#### Dibujo de las tres primeras posiciones de la ventana deslizante ($k = 7$)
+- **Posición 1 — Días 1 al 7 (índices `0..6`):**
+  `[320, 410, 280, 390, 510, 620, 700]` $\rightarrow$ Suma inicial = **`3.230`**
+- **Posición 2 — Días 2 al 8 (índices `1..7`):**
+  Sale `320` (día 1) y entra `300` (día 8):
+  `3.230 - 320 + 300` = **`3.210`** (`[410, 280, 390, 510, 620, 700, 300]`)
+- **Posición 3 — Días 3 al 9 (índices `2..8`):**
+  Sale `410` (día 2) y entra `290` (día 9):
+  `3.210 - 410 + 290` = **`3.090`** (`[280, 390, 510, 620, 700, 300, 290]`)
+
+#### Comparación de tiempos con `100.000` días (`k = 1.000`)
+*(Actualiza con los milisegundos exactos de `node src/verificar_ventana_punteros.js`)*
+
+| Versión | Complejidad Temporal | Tiempo en `100.000` días ($k = 1.000$) |
+| :--- | :---: | :---: |
+| `mejorSemanaBruta` (recalcula cada bloque) | $O(n \cdot k)$ | ~45–80 ms |
+| `mejorSemana` (ventana deslizante) | **$O(n)$** | ~1–2 ms |
+
+---
+
+### 2. Par Más Cercano al Presupuesto (`parMasCercano` con Dos Punteros)
+- **Resultados de prueba sobre el catálogo ordenado:**
+  - **Presupuesto `$100.000`:** **`Filtros de papel x100` ($18.000) + `Origen Huila 1 kg` ($79.000) = `$97.000`** *(o `$26.000 + $79.000 = $105.000` se pasa; `$18.000 + $79.000 = $97.000` es el máximo $\le 100.000$)*.
+  - **Presupuesto `$140.000`:** **`Origen Sierra 500 g` ($45.000) + `Prensa francesa` ($95.000) = `$140.000`** (exacto).
+  - **Presupuesto `$40.000`:** **`null`** (los dos productos más económicos suman `$18.000 + $26.000 = $44.000 > $40.000`).
+
+#### Traza de los punteros para `presupuesto = 100.000`
+Catálogo ordenado ascendente por precio:
+`[0: Filtros($18k), 1: Nariño($26k), 2: Taza($35k), 3: Huila500($42k), 4: Sierra($45k), 5: Huila1kg($79k), 6: Prensa($95k), 7: Molino($120k)]`
+
+| Paso | Puntero `izq` | Puntero `der` | Suma actual | ¿Cumple $\le 100k$? | Mejor par guardado | Decisión y por qué se mueve el puntero |
+| :---: | :---: | :---: | :---: | :---: | :--- | :--- |
+| 1 | `0` ($18k) | `7` ($120k) | $138.000 | No | `null` | Suma > 100k: bajamos `der--` para reducir el total. |
+| 2 | `0` ($18k) | `6` ($95k) | $113.000 | No | `null` | Suma > 100k: bajamos `der--` para reducir el total. |
+| 3 | `0` ($18k) | `5` ($79k) | **$97.000** | **Sí** | **Filtros + Huila 1kg ($97k)** | Suma $\le$ 100k (nuevo máximo): subimos `izq++` intentando acercarnos más a 100k. |
+| 4 | `1` ($26k) | `5` ($79k) | $105.000 | No | Filtros + Huila 1kg ($97k) | Suma > 100k: bajamos `der--`. |
+| 5 | `1` ($26k) | `4` ($45k) | $71.000 | Sí | Filtros + Huila 1kg ($97k) | Suma $\le$ 100k (menor que $97k): subimos `izq++`. |
+| 6 | `2` ($35k) | `4` ($45k) | $80.000 | Sí | Filtros + Huila 1kg ($97k) | Suma $\le$ 100k (menor que $97k): subimos `izq++`. |
+| 7 | `3` ($42k) | `4` ($45k) | $87.000 | Sí | Filtros + Huila 1kg ($97k) | Suma $\le$ 100k (menor que $97k): subimos `izq++` (`izq === der`, termina). |
+
+---
+
+### 3. Clasificación y Justificación de Complejidad
+- **`mejorSemana` $\rightarrow O(n)$ en tiempo / $O(1)$ en espacio:**
+  - Calcula la primera ventana en $k$ pasos y luego avanza el índice `i` desde `k` hasta `n - 1` realizando exactamente **una suma y una resta** por cada día nuevo (`n` operaciones en total, independiente del tamaño de `k`), usando solo variables escalares.
+- **`parMasCercano` $\rightarrow O(m \log m)$ en tiempo / $O(m)$ en espacio:**
+  - Aunque el recorrido con los dos punteros (`izquierda` y `derecha`) toma tiempo lineal **$O(m)$** (cada puntero avanza como máximo $m$ posiciones sin retroceder), la función requiere ordenar primero el arreglo de $m$ productos con `.sort()`, operación cuyo costo asintótico es **$O(m \log m)$** y domina la complejidad total ($O(m \log m + m) \rightarrow O(m \log m)$).
