@@ -1,19 +1,24 @@
-/**
- * Motor de analítica de Café Origen v0.1
- */
+// ============================================================================
+// MINIRRETO 1: Utilidades base y validación de registros
+// ============================================================================
+const primeraVenta = (ventas) => (ventas.length > 0 ? ventas[0] : null);
 
-function valorVenta(venta) {
-  return venta.cantidad * venta.precio;
-}
+const valorVenta = (venta) => venta.cantidad * venta.precio;
+
+const esVentaValida = (venta) =>
+  venta &&
+  typeof venta.cantidad === "number" &&
+  venta.cantidad > 0 &&
+  typeof venta.precio === "number" &&
+  venta.precio >= 0;
 
 // ============================================================================
 // MINIRRETO 2: Indicadores básicos con ciclos manuales (for ... of)
 // ============================================================================
-
 function totalVendido(ventas) {
   let total = 0;
   for (const venta of ventas) {
-    if (venta.cantidad > 0) {
+    if (esVentaValida(venta)) {
       total += valorVenta(venta);
     }
   }
@@ -23,7 +28,7 @@ function totalVendido(ventas) {
 function totalUnidades(ventas) {
   let unidades = 0;
   for (const venta of ventas) {
-    if (venta.cantidad > 0) {
+    if (esVentaValida(venta)) {
       unidades += venta.cantidad;
     }
   }
@@ -33,8 +38,8 @@ function totalUnidades(ventas) {
 function ventaMayorValor(ventas) {
   let mayor = null;
   for (const venta of ventas) {
-    if (venta.cantidad > 0) {
-      if (mayor === null || valorVenta(venta) > valorVenta(mayor)) {
+    if (esVentaValida(venta)) {
+      if (!mayor || valorVenta(venta) > valorVenta(mayor)) {
         mayor = venta;
       }
     }
@@ -43,14 +48,15 @@ function ventaMayorValor(ventas) {
 }
 
 function ventasDeCiudad(ventas, ciudad) {
+  const objetivo = ciudad.trim().toLowerCase();
   const resultado = [];
-  const ciudadBuscada = ciudad.trim().toLowerCase();
-
   for (const venta of ventas) {
-    if (venta.ciudad && venta.cantidad > 0) {
-      if (venta.ciudad.trim().toLowerCase() === ciudadBuscada) {
-        resultado.push(venta);
-      }
+    if (
+      esVentaValida(venta) &&
+      typeof venta.ciudad === "string" &&
+      venta.ciudad.trim().toLowerCase() === objetivo
+    ) {
+      resultado.push(venta);
     }
   }
   return resultado;
@@ -58,242 +64,156 @@ function ventasDeCiudad(ventas, ciudad) {
 
 function promedioPorVenta(ventas) {
   let totalDinero = 0;
-  let ventasValidasCount = 0;
-
+  let validas = 0;
   for (const venta of ventas) {
-    if (venta.cantidad > 0) {
+    if (esVentaValida(venta)) {
       totalDinero += valorVenta(venta);
-      ventasValidasCount++;
+      validas++;
     }
   }
-
-  if (ventasValidasCount === 0) {
-    return 0;
-  }
-
-  return totalDinero / ventasValidasCount;
+  if (validas === 0) return 0;
+  return totalDinero / validas;
 }
 
 // ============================================================================
-// MINIRRETO 3: Métodos de arreglo (.filter, .map, .reduce, .sort) y Top K
+// MINIRRETOS 3 Y 4: Transformación declarativa, agrupaciones y casos borde
 // ============================================================================
+function ventasDelDia(ventas, fecha) {
+  return ventas.filter((v) => esVentaValida(v) && v.fecha === fecha);
+}
 
 function ventasValidas(ventas) {
-  return ventas.filter((venta) => venta.cantidad > 0);
+  return ventas.filter(esVentaValida);
 }
 
 function resumenVentas(ventas) {
-  return ventasValidas(ventas).map((venta) => ({
-    id: venta.id,
-    producto: venta.producto,
-    ciudad: venta.ciudad.trim().toLowerCase(),
-    total: valorVenta(venta),
+  return ventas.filter(esVentaValida).map((v) => ({
+    id: v.id,
+    producto: v.producto,
+    ciudad: v.ciudad.trim().toLowerCase(),
+    total: valorVenta(v),
   }));
 }
 
 function totalPorCiudad(ventas) {
-  return ventasValidas(ventas).reduce((diccionario, venta) => {
-    const ciudadNorm = venta.ciudad.trim().toLowerCase();
-    diccionario[ciudadNorm] = (diccionario[ciudadNorm] || 0) + valorVenta(venta);
-    return diccionario;
+  return ventas.filter(esVentaValida).reduce((acc, v) => {
+    const ciudadNorm = v.ciudad.trim().toLowerCase();
+    acc[ciudadNorm] = (acc[ciudadNorm] || 0) + valorVenta(v);
+    return acc;
   }, {});
 }
 
 function unidadesPorProducto(ventas) {
-  return ventasValidas(ventas).reduce((diccionario, venta) => {
-    const nombreProducto = venta.producto.trim();
-    diccionario[nombreProducto] = (diccionario[nombreProducto] || 0) + venta.cantidad;
-    return diccionario;
+  return ventas.filter(esVentaValida).reduce((acc, v) => {
+    const prod = v.producto.trim();
+    acc[prod] = (acc[prod] || 0) + v.cantidad;
+    return acc;
   }, {});
 }
 
-function topProductosPorValor(ventas, k) {
-  const recaudoPorProducto = ventasValidas(ventas).reduce((diccionario, venta) => {
-    const nombreProducto = venta.producto.trim();
-    diccionario[nombreProducto] = (diccionario[nombreProducto] || 0) + valorVenta(venta);
-    return diccionario;
+function topProductosPorValor(ventas, k = 3) {
+  const porProducto = ventas.filter(esVentaValida).reduce((acc, v) => {
+    const prod = v.producto.trim();
+    acc[prod] = (acc[prod] || 0) + valorVenta(v);
+    return acc;
   }, {});
 
-  return Object.entries(recaudoPorProducto)
+  return Object.entries(porProducto)
     .sort((a, b) => b[1] - a[1])
     .slice(0, k)
-    .map(([producto]) => producto);
+    .map((entrada) => entrada[0]);
 }
 
 // ============================================================================
-// MINIRRETO 4: Funciones auxiliares para el reporte
+// MINIRRETO 6: Diagnóstico de cuello de botella O(n^2) (v0.1 de referencia)
 // ============================================================================
-
-function ventasDelDia(ventas, fecha) {
-  return ventasValidas(ventas).filter((venta) => venta.fecha === fecha);
-}
-
-
-
-// ============================================================================
-// MINIRRETO 5: Funciones instrumentadas para medición de complejidad
-// ============================================================================
-
-function primeraVentaInst(ventas, contador) {
-  if (ventas.length === 0) return null;
-  contador.visitas++;
-  return ventas[0];
-}
-
-function totalVendidoInst(ventas, contador) {
-  let total = 0;
-  for (const venta of ventas) {
-    contador.visitas++;
-    contador.comparaciones++;
-    if (venta.cantidad > 0) {
-      total += venta.cantidad * venta.precio;
-    }
-  }
-  return total;
-}
-
-function ventaMayorInst(ventas, contador) {
-  let mayor = null;
-  for (const venta of ventas) {
-    contador.visitas++;
-    contador.comparaciones++;
-    if (venta.cantidad > 0) {
-      contador.comparaciones++;
-      if (mayor === null || valorVenta(venta) > valorVenta(mayor)) {
-        mayor = venta;
-      }
-    }
-  }
-  return mayor;
-}
-
-function totalPorCiudadInst(ventas, contador) {
-  return ventas
-    .filter((venta) => {
-      contador.visitas++;
-      contador.comparaciones++;
-      return venta.cantidad > 0;
-    })
-    .reduce((diccionario, venta) => {
-      contador.visitas++;
-      const ciudadNorm = venta.ciudad.trim().toLowerCase();
-      diccionario[ciudadNorm] = (diccionario[ciudadNorm] || 0) + valorVenta(venta);
-      return diccionario;
-    }, {});
-}
-
-
-// ============================================================================
-// MINIRRETO 6: Diagnóstico de complejidad cuadrática O(n^2)
-// ============================================================================
-
 function clientesRecurrentes(ventas) {
   const recurrentes = [];
   for (let i = 0; i < ventas.length; i++) {
+    if (!esVentaValida(ventas[i])) continue;
     for (let j = i + 1; j < ventas.length; j++) {
-      if (
-        ventas[i].cliente === ventas[j].cliente &&
-        !recurrentes.includes(ventas[i].cliente)
-      ) {
-        recurrentes.push(ventas[i].cliente);
+      if (!esVentaValida(ventas[j])) continue;
+      if (ventas[i].cliente === ventas[j].cliente) {
+        if (!recurrentes.includes(ventas[i].cliente)) {
+          recurrentes.push(ventas[i].cliente);
+        }
+        break;
       }
     }
   }
   return recurrentes;
 }
-// ============================================================================
-// MINIRRETO 7: Complejidad espacial y recorrido único vs. cadena de métodos
-// ============================================================================
 
-
+// ============================================================================
+// MINIRRETO 7: Optimización espacial O(1) vs. cadena de métodos O(n)
+// ============================================================================
 function totalCiudadCadena(ventas, ciudad) {
-  const ciudadBuscada = ciudad.trim().toLowerCase();
-
+  const objetivo = ciudad.trim().toLowerCase();
   return ventas
-    .map((venta) => ({
-      ...venta,
-      ciudadNormalizada: venta.ciudad ? venta.ciudad.trim().toLowerCase() : "",
-    }))
-    .filter((venta) => venta.cantidad > 0 && venta.ciudadNormalizada === ciudadBuscada)
-    .map((venta) => venta.cantidad * venta.precio)
-    .reduce((acumulador, valor) => acumulador + valor, 0);
+    .map((v) => ({ ...v, ciudadNorm: v.ciudad.trim().toLowerCase() }))
+    .filter((v) => esVentaValida(v) && v.ciudadNorm === objetivo)
+    .map((v) => valorVenta(v))
+    .reduce((acc, val) => acc + val, 0);
 }
 
-
 function totalCiudadUnaPasada(ventas, ciudad) {
-  const ciudadBuscada = ciudad.trim().toLowerCase();
+  const objetivo = ciudad.trim().toLowerCase();
   let total = 0;
-
   for (const venta of ventas) {
     if (
-      venta.cantidad > 0 &&
-      venta.ciudad &&
-      venta.ciudad.trim().toLowerCase() === ciudadBuscada
+      esVentaValida(venta) &&
+      typeof venta.ciudad === "string" &&
+      venta.ciudad.trim().toLowerCase() === objetivo
     ) {
-      total += venta.cantidad * venta.precio;
+      total += valorVenta(venta);
     }
   }
-
   return total;
 }
 
 // ============================================================================
-// MINIRRETO 9: Optimización de clientes recurrentes con Set y Map
+// MINIRRETO 9: Clientes recurrentes en tiempo lineal O(n) con Set y Map
 // ============================================================================
-
-
 function clientesRecurrentesSet(ventas) {
   const vistos = new Set();
   const recurrentes = new Set();
 
   for (const venta of ventas) {
-    if (venta.cantidad > 0 && venta.cliente) {
-      if (vistos.has(venta.cliente)) {
-        recurrentes.add(venta.cliente);
-      } else {
-        vistos.add(venta.cliente);
-      }
+    if (!esVentaValida(venta) || !venta.cliente) continue;
+    if (vistos.has(venta.cliente)) {
+      recurrentes.add(venta.cliente);
+    } else {
+      vistos.add(venta.cliente);
     }
   }
 
   return Array.from(recurrentes);
 }
 
-
 function comprasPorCliente(ventas) {
   const conteo = new Map();
-
   for (const venta of ventas) {
-    if (venta.cantidad > 0 && venta.cliente) {
-      const comprasActuales = conteo.get(venta.cliente) || 0;
-      conteo.set(venta.cliente, comprasActuales + 1);
-    }
+    if (!esVentaValida(venta) || !venta.cliente) continue;
+    conteo.set(venta.cliente, (conteo.get(venta.cliente) || 0) + 1);
   }
-
   return conteo;
 }
 
-
 function clientesRecurrentesMap(ventas) {
-  const mapaCompras = comprasPorCliente(ventas);
+  const conteo = comprasPorCliente(ventas);
   const recurrentes = [];
-
-  for (const [cliente, cantidadCompras] of mapaCompras.entries()) {
-    if (cantidadCompras > 1) {
+  for (const [cliente, cantidad] of conteo.entries()) {
+    if (cantidad > 1) {
       recurrentes.push(cliente);
     }
   }
-
   return recurrentes;
 }
-// ============================================================================
-// MINIRRETO 10 : Complementos (Two-Sum) y Frecuencias con Map
-// ============================================================================
 
-
+// ============================================================================
+// MINIRRETO 10: Complementos (Two-Sum) y frecuencias con Map
+// ============================================================================
 function comboRegaloFuerzaBruta(catalogo, valor) {
-  if (!Array.isArray(catalogo) || catalogo.length < 2) return null;
-
   for (let i = 0; i < catalogo.length; i++) {
     for (let j = i + 1; j < catalogo.length; j++) {
       if (catalogo[i].precio + catalogo[j].precio === valor) {
@@ -301,178 +221,129 @@ function comboRegaloFuerzaBruta(catalogo, valor) {
       }
     }
   }
-
   return null;
 }
 
-
 function comboRegalo(catalogo, valor) {
-  if (!Array.isArray(catalogo) || catalogo.length < 2) return null;
-
-  const vistos = new Map(); 
-
+  const vistos = new Map();
   for (const item of catalogo) {
     const complemento = valor - item.precio;
-
     if (vistos.has(complemento)) {
       return [vistos.get(complemento), item];
     }
-
-    if (!vistos.has(item.precio)) {
-      vistos.set(item.precio, item);
-    }
+    vistos.set(item.precio, item);
   }
-
   return null;
 }
 
-
 function productoEstrellaPorCiudad(ventas) {
-  if (!Array.isArray(ventas) || ventas.length === 0) return {};
-
-  const frecuenciasPorCiudad = new Map();
+  const conteoPorCiudad = new Map();
 
   for (const venta of ventas) {
-    if (venta.cantidad > 0 && venta.ciudad && venta.producto) {
-      const ciudadNorm = venta.ciudad.trim().toLowerCase();
+    if (!esVentaValida(venta) || !venta.ciudad || !venta.producto) continue;
+    const ciudadNorm = venta.ciudad.trim().toLowerCase();
+    const producto = venta.producto.trim();
 
-      if (!frecuenciasPorCiudad.has(ciudadNorm)) {
-        frecuenciasPorCiudad.set(ciudadNorm, new Map());
-      }
-
-      const conteoProductos = frecuenciasPorCiudad.get(ciudadNorm);
-      const actual = conteoProductos.get(venta.producto) || 0;
-      conteoProductos.set(venta.producto, actual + 1);
+    if (!conteoPorCiudad.has(ciudadNorm)) {
+      conteoPorCiudad.set(ciudadNorm, new Map());
     }
+    const conteoProductos = conteoPorCiudad.get(ciudadNorm);
+    conteoProductos.set(producto, (conteoProductos.get(producto) || 0) + 1);
   }
 
-  const estrellaPorCiudad = {};
-
-  for (const [ciudad, mapaProductos] of frecuenciasPorCiudad.entries()) {
-    let productoEstrella = null;
+  const resultado = {};
+  for (const [ciudad, productosMap] of conteoPorCiudad.entries()) {
+    let estrella = null;
     let maxApariciones = 0;
 
-    for (const [producto, apariciones] of mapaProductos.entries()) {
+    for (const [producto, apariciones] of productosMap.entries()) {
       if (apariciones > maxApariciones) {
         maxApariciones = apariciones;
-        productoEstrella = producto;
+        estrella = producto;
       }
     }
 
-    estrellaPorCiudad[ciudad] = {
-      producto: productoEstrella,
-      apariciones: maxApariciones,
-    };
-  }
-
-  return estrellaPorCiudad;
-}
-
-
-function primerClienteUnico(ventas) {
-  if (!Array.isArray(ventas) || ventas.length === 0) return null;
-
-  const conteoClientes = new Map();
-
-  for (const venta of ventas) {
-    if (venta.cantidad > 0 && venta.cliente) {
-      const actual = conteoClientes.get(venta.cliente) || 0;
-      conteoClientes.set(venta.cliente, actual + 1);
+    if (estrella) {
+      resultado[ciudad] = { producto: estrella, apariciones: maxApariciones };
     }
   }
 
+  return resultado;
+}
+
+function primerClienteUnico(ventas) {
+  const conteo = comprasPorCliente(ventas);
   for (const venta of ventas) {
-    if (
-      venta.cantidad > 0 &&
-      venta.cliente &&
-      conteoClientes.get(venta.cliente) === 1
-    ) {
+    if (!esVentaValida(venta) || !venta.cliente) continue;
+    if (conteo.get(venta.cliente) === 1) {
       return venta.cliente;
     }
   }
-
   return null;
 }
 
-
 // ============================================================================
-// MINIRRETO 11 : Ventana Deslizante y Dos Punteros
+// MINIRRETO 11: Ventana deslizante (Sliding Window) y Dos punteros (Two Pointers)
 // ============================================================================
-
-
 function mejorSemanaBruta(dias, k = 7) {
-  if (!Array.isArray(dias) || k <= 0 || dias.length < k) return null;
-
-  let maxTotal = -Infinity;
-  let diaInicio = 0;
+  if (!Array.isArray(dias) || dias.length < k || k <= 0) return null;
+  let maxSuma = -Infinity;
+  let indiceInicio = 0;
 
   for (let i = 0; i <= dias.length - k; i++) {
     let sumaActual = 0;
-    for (let j = 0; j < k; j++) {
-      sumaActual += dias[i + j];
+    for (let j = i; j < i + k; j++) {
+      sumaActual += dias[j];
     }
-
-    if (sumaActual > maxTotal) {
-      maxTotal = sumaActual;
-      diaInicio = i; 
+    if (sumaActual > maxSuma) {
+      maxSuma = sumaActual;
+      indiceInicio = i;
     }
   }
 
-  return {
-    diaInicio: diaInicio + 1, 
-    indiceInicio: diaInicio,
-    total: maxTotal,
-  };
+  return { diaInicio: indiceInicio + 1, total: maxSuma };
 }
 
-
 function mejorSemana(dias, k = 7) {
-  if (!Array.isArray(dias) || k <= 0 || dias.length < k) return null;
+  if (!Array.isArray(dias) || dias.length < k || k <= 0) return null;
 
   let sumaVentana = 0;
   for (let i = 0; i < k; i++) {
     sumaVentana += dias[i];
   }
 
-  let maxTotal = sumaVentana;
+  let maxSuma = sumaVentana;
   let indiceInicio = 0;
 
   for (let i = k; i < dias.length; i++) {
-    sumaVentana = sumaVentana + dias[i] - dias[i - k];
-
-    if (sumaVentana > maxTotal) {
-      maxTotal = sumaVentana;
+    sumaVentana += dias[i] - dias[i - k];
+    if (sumaVentana > maxSuma) {
+      maxSuma = sumaVentana;
       indiceInicio = i - k + 1;
     }
   }
 
-  return {
-    diaInicio: indiceInicio + 1, 
-    indiceInicio,
-    total: maxTotal,
-  };
+  return { diaInicio: indiceInicio + 1, total: maxSuma };
 }
-
 
 function parMasCercano(catalogo, presupuesto) {
   if (!Array.isArray(catalogo) || catalogo.length < 2) return null;
 
   const ordenados = [...catalogo].sort((a, b) => a.precio - b.precio);
-
   let izquierda = 0;
   let derecha = ordenados.length - 1;
-  let mejorSuma = -1;
   let mejorPar = null;
+  let mejorSuma = -1;
 
   while (izquierda < derecha) {
-    const sumaActual = ordenados[izquierda].precio + ordenados[derecha].precio;
+    const suma = ordenados[izquierda].precio + ordenados[derecha].precio;
 
-    if (sumaActual <= presupuesto) {
-      if (sumaActual > mejorSuma) {
-        mejorSuma = sumaActual;
+    if (suma <= presupuesto) {
+      if (suma > mejorSuma) {
+        mejorSuma = suma;
         mejorPar = {
           productos: [ordenados[izquierda], ordenados[derecha]],
-          total: sumaActual,
+          total: suma,
         };
       }
       izquierda++;
@@ -484,26 +355,34 @@ function parMasCercano(catalogo, presupuesto) {
   return mejorPar;
 }
 
-
-
+// ============================================================================
+// EXPORTACIONES DEL MOTOR DE ANALÍTICA v1.0
+// ============================================================================
 module.exports = {
+  primeraVenta,
   valorVenta,
   totalVendido,
   totalUnidades,
   ventaMayorValor,
-  ventasDeCiudad,
   promedioPorVenta,
+  ventasDeCiudad,
+  ventasDelDia,
   ventasValidas,
   resumenVentas,
   totalPorCiudad,
   unidadesPorProducto,
   topProductosPorValor,
-  ventasDelDia,
-  primeraVentaInst,
-  totalVendidoInst,
-  ventaMayorInst,
-  totalPorCiudadInst,
   clientesRecurrentes,
   totalCiudadCadena,
   totalCiudadUnaPasada,
+  clientesRecurrentesSet,
+  comprasPorCliente,
+  clientesRecurrentesMap,
+  comboRegaloFuerzaBruta,
+  comboRegalo,
+  productoEstrellaPorCiudad,
+  primerClienteUnico,
+  mejorSemanaBruta,
+  mejorSemana,
+  parMasCercano,
 };
