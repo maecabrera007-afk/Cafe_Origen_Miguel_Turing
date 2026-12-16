@@ -237,7 +237,55 @@ function totalCiudadUnaPasada(ventas, ciudad) {
   return total;
 }
 
+// ============================================================================
+// MINIRRETO 9: Optimización de clientes recurrentes con Set y Map
+// ============================================================================
 
+
+function clientesRecurrentesSet(ventas) {
+  const vistos = new Set();
+  const recurrentes = new Set();
+
+  for (const venta of ventas) {
+    if (venta.cantidad > 0 && venta.cliente) {
+      if (vistos.has(venta.cliente)) {
+        recurrentes.add(venta.cliente);
+      } else {
+        vistos.add(venta.cliente);
+      }
+    }
+  }
+
+  return Array.from(recurrentes);
+}
+
+
+function comprasPorCliente(ventas) {
+  const conteo = new Map();
+
+  for (const venta of ventas) {
+    if (venta.cantidad > 0 && venta.cliente) {
+      const comprasActuales = conteo.get(venta.cliente) || 0;
+      conteo.set(venta.cliente, comprasActuales + 1);
+    }
+  }
+
+  return conteo;
+}
+
+
+function clientesRecurrentesMap(ventas) {
+  const mapaCompras = comprasPorCliente(ventas);
+  const recurrentes = [];
+
+  for (const [cliente, cantidadCompras] of mapaCompras.entries()) {
+    if (cantidadCompras > 1) {
+      recurrentes.push(cliente);
+    }
+  }
+
+  return recurrentes;
+}
 
 module.exports = {
   valorVenta,
