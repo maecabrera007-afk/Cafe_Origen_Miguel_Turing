@@ -128,24 +128,6 @@ function ventasDelDia(ventas, fecha) {
   return ventasValidas(ventas).filter((venta) => venta.fecha === fecha);
 }
 
-module.exports = {
-  valorVenta,
-  totalVendido,
-  totalUnidades,
-  ventaMayorValor,
-  ventasDeCiudad,
-  promedioPorVenta,
-  ventasValidas,
-  resumenVentas,
-  totalPorCiudad,
-  unidadesPorProducto,
-  topProductosPorValor,
-  ventasDelDia,
-  primeraVentaInst,
-  totalVendidoInst,
-  ventaMayorInst,
-  totalPorCiudadInst,
-};
 
 
 // ============================================================================
@@ -219,3 +201,62 @@ function clientesRecurrentes(ventas) {
   }
   return recurrentes;
 }
+// ============================================================================
+// MINIRRETO 7: Complejidad espacial y recorrido único vs. cadena de métodos
+// ============================================================================
+
+
+function totalCiudadCadena(ventas, ciudad) {
+  const ciudadBuscada = ciudad.trim().toLowerCase();
+
+  return ventas
+    .map((venta) => ({
+      ...venta,
+      ciudadNormalizada: venta.ciudad ? venta.ciudad.trim().toLowerCase() : "",
+    }))
+    .filter((venta) => venta.cantidad > 0 && venta.ciudadNormalizada === ciudadBuscada)
+    .map((venta) => venta.cantidad * venta.precio)
+    .reduce((acumulador, valor) => acumulador + valor, 0);
+}
+
+
+function totalCiudadUnaPasada(ventas, ciudad) {
+  const ciudadBuscada = ciudad.trim().toLowerCase();
+  let total = 0;
+
+  for (const venta of ventas) {
+    if (
+      venta.cantidad > 0 &&
+      venta.ciudad &&
+      venta.ciudad.trim().toLowerCase() === ciudadBuscada
+    ) {
+      total += venta.cantidad * venta.precio;
+    }
+  }
+
+  return total;
+}
+
+
+
+module.exports = {
+  valorVenta,
+  totalVendido,
+  totalUnidades,
+  ventaMayorValor,
+  ventasDeCiudad,
+  promedioPorVenta,
+  ventasValidas,
+  resumenVentas,
+  totalPorCiudad,
+  unidadesPorProducto,
+  topProductosPorValor,
+  ventasDelDia,
+  primeraVentaInst,
+  totalVendidoInst,
+  ventaMayorInst,
+  totalPorCiudadInst,
+  clientesRecurrentes,
+  totalCiudadCadena,
+  totalCiudadUnaPasada,
+};

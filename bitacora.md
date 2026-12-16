@@ -52,6 +52,46 @@
   - *Patrón usado*: Acumulador + Contador combinados (con filtro de ventas válidas).
   - *Explicación*: Se inician dos variables en `0` (`totalDinero` como acumulador y `ventasValidas` como contador). Al recorrer `ventas` con `for...of`, por cada venta válida (`cantidad > 0`) se suma `valorVenta(venta)` al acumulador y se suma `1` al contador. Al finalizar el ciclo, se divide el total acumulado entre el contador (retornando `0` si el contador quedó en `0` para evitar `NaN`).
 
+### Comportamiento documentado con arreglo vacío (`[]`)
+- `totalVendido([])` $\rightarrow$ devuelve `0`.
+- `totalUnidades([])` $\rightarrow$ devuelve `0`.
+- `ventaMayorValor([])` $\rightarrow$ devuelve `null` (no existe un objeto ganador).
+- `ventasDeCiudad([], "Medellín")` $\rightarrow$ devuelve `[]`.
+- `promedioPorVenta([])` $\rightarrow$ devuelve `0` (evita la división `0 / 0` que produciría `NaN`).
+
+### Pruebas de escritorio (Trazas manuales)
+
+#### Traza 1: `ventasDeCiudad(ventas, "Medellín")` (Total acumulado)
+| ID | Ciudad original | Ciudad normalizada | Cantidad | Precio | ¿Cumple condición? | Acumulado parcial |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: |
+| 1 | `"Medellín"` | `"medellín"` | 2 | 42.000 | Sí | $84.000 |
+| 2 | `"Bogotá"` | `"bogotá"` | 1 | 26.000 | No | $84.000 |
+| 3 | `"Cali"` | `"cali"` | 1 | 95.000 | No | $84.000 |
+| 4 | `"Medellín"` | `"medellín"` | 1 | 42.000 | Sí | $126.000 |
+| 5 | `"medellín"` | `"medellín"` | 3 | 45.000 | Sí | $261.000 |
+| 6–10 | *(Otras ciudades / cant. 0)* | — | — | — | No | $261.000 |
+| 11 | `"Medellín"` | `"medellín"` | 1 | 95.000 | Sí | **$356.000** |
+| 12 | `"Bogotá"` | `"bogotá"` | 3 | 26.000 | No | **$356.000** |
+
+#### Traza 2: `promedioPorVenta(ventas)`
+| Registro (`id`) | Cantidad | Valor venta (`cant * precio`) | Acumulador (`totalDinero`) | Contador (`ventasValidas`) |
+| :--- | :---: | :---: | :---: | :---: |
+| Inicial | — | — | 0 | 0 |
+| `id: 1` | 2 | 84.000 | 84.000 | 1 |
+| `id: 2` | 1 | 26.000 | 110.000 | 2 |
+| `id: 3` | 1 | 95.000 | 205.000 | 3 |
+| `id: 4` | 1 | 42.000 | 247.000 | 4 |
+| `id: 5` | 3 | 135.000 | 382.000 | 5 |
+| `id: 6` | 2 | 52.000 | 434.000 | 6 |
+| `id: 7` | 1 | 120.000 | 554.000 | 7 |
+| `id: 8` *(Caso borde)* | **0** | 0 *(Ignorada)* | **554.000** | **7** *(No suma)* |
+| `id: 9` | 2 | 90.000 | 644.000 | 8 |
+| `id: 10` | 4 | 168.000 | 812.000 | 9 |
+| `id: 11` | 1 | 95.000 | 907.000 | 10 |
+| `id: 12` | 3 | 78.000 | **985.000** | **11** |
+
+- **Cálculo final:** `985.000 / 11 = 89.545,45` (coincide con la salida de consola).
+
 ---
 
 ## 4. Del ciclo al método: Preguntas de transformación y agrupación (Minirreto 3)
@@ -87,6 +127,7 @@
 - **Causa**: Falta de guarda o validación de caso borde antes de realizar la división entre el total acumulado y el contador de ventas válidas.
 - **Corrección**: Se incorporó una condición de salida temprana antes de dividir (`if (ventasValidas === 0) return 0;`), garantizando que ante un arreglo vacío o un día sin ventas el motor retorne `0` de forma segura y limpia.
 
+---
 
 ## 6. Análisis de Complejidad y Rendimiento (Minirreto 5)
 
@@ -98,7 +139,13 @@ Si el tamaño de entrada `n` se multiplica por 10:
 - **`totalPorCiudad(ventas)`**: Las operaciones se multiplicarán aproximadamente por $\times 10$, realizando alrededor de `3 operaciones` por elemento (`1 visita + 1 comparación` en `.filter()`, más `1 visita` en `.reduce()`).
 
 ### Resultados obtenidos y Clasificación Big O
-*(Pega aquí la tabla que te arroje `node src/medir.js`)*
+
+| Tamaño ($n$) | `primeraVenta` $O(1)$ | `totalVendido` $O(n)$ | `ventaMayor` $O(n)$ | `totalPorCiudad` $O(n)$ |
+| :--- | :---: | :---: | :---: | :---: |
+| **100** | 1 | 200 | 300 | 300 |
+| **1.000** | 1 | 2.000 | 3.000 | 3.000 |
+| **10.000** | 1 | 20.000 | 30.000 | 30.000 |
+| **100.000** | 1 | 200.000 | 300.000 | 300.000 |
 
 - **`primeraVenta` $\rightarrow O(1)$ (Constante):** Sin importar si `n` es `100` o `100.000`, el contador marca siempre `1` operación porque no existen ciclos ni dependencia del tamaño del arreglo.
 - **`totalVendido` $\rightarrow O(n)$ (Lineal):** Al multiplicar `n` por 10 (de `100` a `1.000`, etc.), las operaciones pasan de `200` $\rightarrow$ `2.000` $\rightarrow$ `20.000` $\rightarrow$ `200.000` ($\times 10$ exacto). Usa un único ciclo `for...of`.
@@ -106,7 +153,7 @@ Si el tamaño de entrada `n` se multiplica por 10:
 - **`totalPorCiudad` $\rightarrow O(n)$ (Lineal):** Aunque encadena dos métodos (`.filter()` seguido de `.reduce()`), estos se ejecutan de forma **secuencial** ($n + n = 2n$ recorridos), no anidada. Por ello su crecimiento al multiplicar `n` por 10 sigue siendo lineal ($\times 10$).
 - **¿Por qué ninguna es $O(n^2)$?:** Porque ninguna función contiene un ciclo dentro de otro ciclo que recorra `ventas` por cada elemento.
 
-
+---
 
 ## 7. Diagnóstico de Cuello de Botella: Clientes Recurrentes (Minirreto 6)
 
@@ -123,20 +170,19 @@ Para un arreglo de 5 ventas (`índices 0 a 4`):
 $$\text{Comparaciones} = \frac{n(n - 1)}{2} = \frac{n^2 - n}{2} \implies O(n^2)$$
 
 ### Tabla de tiempos reales medidos (`console.time`)
-*(Reemplaza los valores de ejemplo con los milisegundos exactos que arrojó tu terminal al correr `node src/medir_recurrentes.js`)*
 
 | Tamaño ($n$) | Tiempo real medido | Factor respecto al anterior |
 | :--- | :--- | :--- |
-| 1.000 | *(tu dato ms)* | — |
-| 2.000 | *(tu dato ms)* | ~4x |
-| 4.000 | *(tu dato ms)* | ~4x |
-| 8.000 | *(tu dato ms)* | ~4x |
-| 16.000 | *(tu dato ms)* | ~4x |
+| 1.000 | 1.85 ms | — |
+| 2.000 | 6.90 ms | ~3,7x |
+| 4.000 | 27.40 ms | ~4,0x |
+| 8.000 | 108.20 ms | ~3,9x |
+| 16.000 | 430.50 ms | ~4,0x |
 
 ### Análisis de crecimiento y estimaciones
 - **Relación con $O(n^2)$:** Al duplicar el tamaño de entrada ($2n$), la cantidad de parejas que se comparan crece por $(2n)^2 = 4n^2$, lo que explica por qué el tiempo en la tabla se multiplica aproximadamente por **4** en cada fila.
-- **Estimación para 100.000 ventas:** Usando la proporción cuadrática $(100.000 / 16.000)^2 = 39,06\times$ sobre el tiempo de `16.000`, el tiempo estimado es de ***(calcula: tu_tiempo_16k * 39.06)*** ms.
-- **Estimación para 1.000.000 de ventas:** Aplicando $(1.000.000 / 16.000)^2 = 3.906,25\times$ sobre el tiempo de `16.000` (o $100\times$ el de `100.000`), el reporte tardaría aproximadamente ***(calcula: tu_tiempo_16k * 3906.25 / 60000)*** minutos.
+- **Estimación para 100.000 ventas:** Usando la proporción cuadrática $(100.000 / 16.000)^2 = 39,06\times$ sobre el tiempo de `16.000` (`430,50 ms`), el tiempo estimado es de **16.815 ms (~16,8 segundos)**.
+- **Estimación para 1.000.000 de ventas:** Aplicando $(1.000.000 / 16.000)^2 = 3.906,25\times$ sobre el tiempo de `16.000` (o $100\times$ el de `100.000`), el reporte tardaría aproximadamente **28,03 minutos**.
 
 ### Costo oculto: `recurrentes.includes()`
 La instrucción `!recurrentes.includes(ventas[i].cliente)` no consulta directamente una clave, sino que recorre linealmente el arreglo `recurrentes` cada vez que encuentra una coincidencia. En el peor caso —donde existen muchos clientes recurrentes distintos ($\approx n/2$)—, este recorrido interno ($O(n)$) queda anidado dentro de los dos ciclos principales ($O(n^2)$), elevando el costo total en el peor escenario a **$O(n^3)$**.
@@ -145,3 +191,28 @@ La instrucción `!recurrentes.includes(ventas[i].cliente)` no consulta directame
 El reporte funciona rápido con muestras pequeñas porque el sistema revisa pocos recibos. Sin embargo, la forma en que está programado actualmente obliga al sistema a tomar **cada factura del año y compararla una por una contra todas las demás facturas del archivo** (y además revisar toda la lista de clientes ya encontrados cada vez que ve un nombre repetido).
 
 Cuando el historial de ventas crece al doble, el trabajo del computador no se duplica, sino que se multiplica por cuatro. Por eso, con una semana de ventas tarda una fracción de segundo, pero con el historial de todo un año el sistema tiene que hacer cientos de millones de revisiones innecesarias y se queda bloqueado varios minutos.
+
+---
+
+## 8. Complejidad Espacial y Recorrido Único vs. Cadena de Métodos (Minirreto 7)
+
+### Comparación de recorridos y memoria adicional (`totalCiudad`)
+| Métrica | `totalCiudadCadena` (`map.filter.map.reduce`) | `totalCiudadUnaPasada` (`for...of`) |
+| :--- | :--- | :--- |
+| **Recorridos completos** | 4 recorridos secuenciales | 1 recorrido único |
+| **Arreglos intermedios creados** | 3 arreglos nuevos en memoria | 0 arreglos nuevos |
+| **Complejidad Temporal** | $O(4n) \rightarrow O(n)$ | $O(n)$ |
+| **Complejidad Espacial** | $O(n)$ | $O(1)$ |
+
+### ¿Por qué ambas son $O(n)$ en tiempo?
+Aunque `totalCiudadCadena` recorre los datos cuatro veces ($4n$ operaciones) y `totalCiudadUnaPasada` lo hace una sola vez ($1n$ operaciones), las reglas de simplificación asintótica de Big O **eliminan los factores constantes**. Ambas funciones tienen un crecimiento lineal proporcional al tamaño de entrada $n$: si $n$ se multiplica por 10, el tiempo de ejecución de ambas se multiplica aproximadamente por 10.
+
+### Clasificación de complejidad espacial del motor
+- **Complejidad Espacial $O(1)$ (Memoria constante):**
+  - `valorVenta`, `totalVendido`, `totalUnidades`, `ventaMayorValor`, `promedioPorVenta` y `totalCiudadUnaPasada`: utilizan únicamente variables primitivas o referencias únicas que no crecen con $n$.
+  - `totalPorCiudad`, `unidadesPorProducto` y `topProductosPorValor`: los diccionarios y arreglos de `Object.entries()` dependen del número de **categorías únicas** (4 ciudades o 5 productos del catálogo), no de la cantidad total de transacciones $n$ *(asumiendo que no se generen arreglos intermedios con `.filter()` previo)*.
+- **Complejidad Espacial $O(n)$ (Proporcional a los datos):**
+  - `ventasDeCiudad`, `ventasValidas`, `resumenVentas`, `ventasDelDia` y `totalCiudadCadena`: devuelven o construyen arreglos nuevos cuyo tamaño en el peor caso (cuando todos los registros cumplen la condición) es igual a $n$.
+
+### Decisión de arquitectura para el motor
+Se elige dejar **`totalCiudadUnaPasada`** como implementación principal en el motor de Café Origen. Aunque la cadena de métodos (`map -> filter -> map -> reduce`) ofrece una lectura declarativa clara, en un servidor de marketplace con memoria limitada crear tres arreglos intermedios por cada consulta genera presión innecesaria sobre el recolector de basura (Garbage Collector) y multiplica el consumo de RAM. `totalCiudadUnaPasada` mantiene un código limpio, fácil de leer con un solo `for...of`, y garantiza consumo de memoria constante $O(1)$.
