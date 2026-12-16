@@ -105,3 +105,43 @@ Si el tamaño de entrada `n` se multiplica por 10:
 - **`ventaMayor` $\rightarrow O(n)$ (Lineal):** Aunque hace más trabajo constante por vuelta que `totalVendido` (`~3n` operaciones en lugar de `2n`), al multiplicar `n` por 10 sus operaciones también crecen en factor $\times 10$ (`~300` $\rightarrow$ `~3.000` $\rightarrow$ `~30.000` $\rightarrow$ `~300.000`), porque sigue teniendo un solo ciclo sin anidamiento.
 - **`totalPorCiudad` $\rightarrow O(n)$ (Lineal):** Aunque encadena dos métodos (`.filter()` seguido de `.reduce()`), estos se ejecutan de forma **secuencial** ($n + n = 2n$ recorridos), no anidada. Por ello su crecimiento al multiplicar `n` por 10 sigue siendo lineal ($\times 10$).
 - **¿Por qué ninguna es $O(n^2)$?:** Porque ninguna función contiene un ciclo dentro de otro ciclo que recorra `ventas` por cada elemento.
+
+
+
+## 7. Diagnóstico de Cuello de Botella: Clientes Recurrentes (Minirreto 6)
+
+### Traza manual con $n = 5$ y fórmula general
+Para un arreglo de 5 ventas (`índices 0 a 4`):
+- `i = 0` compara contra `j = 1, 2, 3, 4` $\rightarrow$ **4 comparaciones**
+- `i = 1` compara contra `j = 2, 3, 4` $\rightarrow$ **3 comparaciones**
+- `i = 2` compara contra `j = 3, 4` $\rightarrow$ **2 comparaciones**
+- `i = 3` compara contra `j = 4` $\rightarrow$ **1 comparación**
+- `i = 4` $\rightarrow$ **0 comparaciones**
+- **Total para $n = 5$:** $4 + 3 + 2 + 1 = \mathbf{10\text{ comparaciones}}$.
+
+**Generalización para $n$ ventas:**
+$$\text{Comparaciones} = \frac{n(n - 1)}{2} = \frac{n^2 - n}{2} \implies O(n^2)$$
+
+### Tabla de tiempos reales medidos (`console.time`)
+*(Reemplaza los valores de ejemplo con los milisegundos exactos que arrojó tu terminal al correr `node src/medir_recurrentes.js`)*
+
+| Tamaño ($n$) | Tiempo real medido | Factor respecto al anterior |
+| :--- | :--- | :--- |
+| 1.000 | *(tu dato ms)* | — |
+| 2.000 | *(tu dato ms)* | ~4x |
+| 4.000 | *(tu dato ms)* | ~4x |
+| 8.000 | *(tu dato ms)* | ~4x |
+| 16.000 | *(tu dato ms)* | ~4x |
+
+### Análisis de crecimiento y estimaciones
+- **Relación con $O(n^2)$:** Al duplicar el tamaño de entrada ($2n$), la cantidad de parejas que se comparan crece por $(2n)^2 = 4n^2$, lo que explica por qué el tiempo en la tabla se multiplica aproximadamente por **4** en cada fila.
+- **Estimación para 100.000 ventas:** Usando la proporción cuadrática $(100.000 / 16.000)^2 = 39,06\times$ sobre el tiempo de `16.000`, el tiempo estimado es de ***(calcula: tu_tiempo_16k * 39.06)*** ms.
+- **Estimación para 1.000.000 de ventas:** Aplicando $(1.000.000 / 16.000)^2 = 3.906,25\times$ sobre el tiempo de `16.000` (o $100\times$ el de `100.000`), el reporte tardaría aproximadamente ***(calcula: tu_tiempo_16k * 3906.25 / 60000)*** minutos.
+
+### Costo oculto: `recurrentes.includes()`
+La instrucción `!recurrentes.includes(ventas[i].cliente)` no consulta directamente una clave, sino que recorre linealmente el arreglo `recurrentes` cada vez que encuentra una coincidencia. En el peor caso —donde existen muchos clientes recurrentes distintos ($\approx n/2$)—, este recorrido interno ($O(n)$) queda anidado dentro de los dos ciclos principales ($O(n^2)$), elevando el costo total en el peor escenario a **$O(n^3)$**.
+
+### Explicación para la gerente (en lenguaje de negocio)
+El reporte funciona rápido con muestras pequeñas porque el sistema revisa pocos recibos. Sin embargo, la forma en que está programado actualmente obliga al sistema a tomar **cada factura del año y compararla una por una contra todas las demás facturas del archivo** (y además revisar toda la lista de clientes ya encontrados cada vez que ve un nombre repetido).
+
+Cuando el historial de ventas crece al doble, el trabajo del computador no se duplica, sino que se multiplica por cuatro. Por eso, con una semana de ventas tarda una fracción de segundo, pero con el historial de todo un año el sistema tiene que hacer cientos de millones de revisiones innecesarias y se queda bloqueado varios minutos.

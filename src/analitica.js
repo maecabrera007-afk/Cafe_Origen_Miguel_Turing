@@ -199,3 +199,23 @@ function totalPorCiudadInst(ventas, contador) {
       return diccionario;
     }, {});
 }
+
+
+// ============================================================================
+// MINIRRETO 6: Diagnóstico de complejidad cuadrática O(n^2)
+// ============================================================================
+
+function clientesRecurrentes(ventas) {
+  const recurrentes = [];
+  for (let i = 0; i < ventas.length; i++) {
+    for (let j = i + 1; j < ventas.length; j++) {
+      if (
+        ventas[i].cliente === ventas[j].cliente &&
+        !recurrentes.includes(ventas[i].cliente)
+      ) {
+        recurrentes.push(ventas[i].cliente);
+      }
+    }
+  }
+  return recurrentes;
+}
